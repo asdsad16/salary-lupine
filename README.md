@@ -1,0 +1,20 @@
+# 월급 루팡 (salary-lupine)
+
+화면 구석에 작게 띄워 두는 흑백 선화 미니게임 5종. Windows 10/11.
+
+**내려받기:** [salary-lupine.exe](https://github.com/asdsad16/salary-lupine/releases/latest/download/salary-lupine.exe) — 설치 없이 실행
+
+| 게임 | 내용 |
+|---|---|
+| A 낙서 원정대 | 잉크 벽을 긋는 생존 액션 |
+| B 지도냥 원정 | 삼각 측량으로 싸우는 지도 탐험 |
+| C 달팽이 이삿짐 | 가구를 달아 버티는 방어전 |
+| D 한 줄 원정대 | 좁은 띠에서 자동으로 진행 |
+| E 찰떡 던전 | 삼킨 적의 능력을 쓰는 던전 |
+
+- 숨기기: `Ctrl` + `` ` `` · 게임 고르기: `Esc` · 창 옮기기: 맨 위 줄 끌기
+- 저장 위치: `%APPDATA%\salary-lupine`
+- 새 버전이 나오면 프로그램 안의 버튼으로 받습니다. 인터넷 접속은 이 확인과 내려받기뿐입니다.
+- 코드 서명이 없어 처음 실행할 때 Windows 경고가 뜨면 `추가 정보` → `실행`을 누르세요.
+
+글꼴: [갈무리](https://github.com/quiple/galmuri) (SIL OFL 1.1, `Galmuri-LICENSE.txt`)
