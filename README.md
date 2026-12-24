@@ -4,6 +4,8 @@
 
 **내려받기:** [salary-lupine.exe](https://github.com/asdsad16/salary-lupine/releases/latest/download/salary-lupine.exe) — 설치 없이 실행
 
+**폰에서 하기:** https://asdsad16.github.io/salary-lupine/ — 브라우저 메뉴의 `홈 화면에 추가`로 앱처럼 설치
+
 | 게임 | 내용 |
 |---|---|
 | A 낙서 원정대 | 잉크 벽을 긋는 생존 액션 |
