@@ -1,0 +1,183 @@
+'use strict';
+const PREFIX = 'lupine:';
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let wasm;
+
+const text = (p, n) => new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, p, n));
+function put(s) {
+  const b = new TextEncoder().encode(s);
+  const p = wasm.alloc(b.length);
+  new Uint8Array(wasm.memory.buffer, p, b.length).set(b);
+  return [p, b.length];
+}
+const env = {
+  now_ms: () => Date.now(),
+  store: (np, nl, dp, dl) => { try { localStorage.setItem(PREFIX + text(np, nl), text(dp, dl)); } catch (e) { console.warn(e); } },
+};
+
+/* ---------- 입력 ---------- */
+let flag = false;
+function press(name) {
+  const code = { esc: 27, space: 32, enter: 10, back: 8 }[name] ?? name.charCodeAt(0);
+  wasm.key(code);
+}
+
+// 버튼: 누르는 순간 입력 (손가락 여러 개 동시에)
+function bindButton(b) {
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    b.classList.add('on');
+    press(b.dataset.key);
+    navigator.vibrate?.(8);
+  });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('on'));
+}
+
+// 조이스틱: 8방향
+const stick = document.getElementById('stick');
+const knob = document.getElementById('knob');
+let stickId = null, stickBits = 0;
+function moveStick(e) {
+  const r = stick.getBoundingClientRect();
+  let x = (e.clientX - r.left - r.width / 2) / (r.width / 2);
+  let y = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+  const d = Math.hypot(x, y);
+  let bits = 0;
+  if (d > 0.22) {
+    const [ux, uy] = [x / d, y / d];
+    if (ux < -0.38) bits |= 1;
+    if (ux > 0.38) bits |= 2;
+    if (uy < -0.38) bits |= 4;
+    if (uy > 0.38) bits |= 8;
+  }
+  const k = d > 0.62 ? 0.62 / d : 1;
+  knob.style.transform = `translate(${x * k * r.width / 2}px, ${y * k * r.height / 2}px)`;
+  if (bits !== stickBits) { stickBits = bits; wasm.dirs(bits); }
+}
+function endStick() {
+  stickId = null;
+  stickBits = 0;
+  knob.style.transform = '';
+  wasm.dirs(0);
+}
+stick.addEventListener('pointerdown', e => { e.preventDefault(); stickId = e.pointerId; stick.setPointerCapture(stickId); moveStick(e); });
+stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) moveStick(e); });
+for (const t of ['pointerup', 'pointercancel']) stick.addEventListener(t, e => { if (e.pointerId === stickId) endStick(); });
+
+// 화면 터치 = 마우스. 그림은 비율을 지켜 가운데에 놓이므로 그만큼 빼고 계산
+let touchId = null;
+function toGame(e) {
+  const r = cv.getBoundingClientRect();
+  const k = Math.min(r.width / cv.width, r.height / cv.height);
+  return [Math.floor((e.clientX - r.left - (r.width - cv.width * k) / 2) / k), Math.floor((e.clientY - r.top - (r.height - cv.height * k) / 2) / k)];
+}
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (touchId !== null) return;
+  touchId = e.pointerId;
+  cv.setPointerCapture(touchId);
+  const [x, y] = toGame(e);
+  wasm.pointer(x, y, flag || e.button === 2 ? 3 : 1);
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId === touchId || e.pointerType === 'mouse') wasm.pointer(...toGame(e), 0);
+});
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => {
+  if (e.pointerId !== touchId) return;
+  touchId = null;
+  wasm.pointer(...toGame(e), 2);
+});
+cv.addEventListener('wheel', e => wasm.wheel(Math.sign(e.deltaY)), { passive: true });
+document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
+
+// 진짜 키보드 (PC 브라우저)
+const held = new Set();
+const DIRS = { ArrowLeft: 1, ArrowRight: 2, ArrowUp: 4, ArrowDown: 8, KeyA: 1, KeyD: 2, KeyW: 4, KeyS: 8 };
+const sendDirs = () => wasm.dirs([...held].reduce((b, k) => b | DIRS[k], 0));
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA') { if (e.code === 'Backquote' && !e.shiftKey) { e.preventDefault(); memo(false); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Backquote') { e.preventDefault(); if (!e.repeat) memo(true); return; }
+  if (e.code in DIRS) { e.preventDefault(); held.add(e.code); sendDirs(); if (e.code.startsWith('Arrow')) return; }
+  if (e.repeat) return;
+  const special = { Enter: 'enter', Space: 'space', Escape: 'esc', Backspace: 'back' }[e.code];
+  let k = special ?? null;
+  if (!k && /^Key[A-Z]$/.test(e.code)) k = e.code[3].toLowerCase();
+  if (!k && /^(Digit|Numpad)\d$/.test(e.code)) k = e.code.at(-1);
+  if (!k && ",.;/[]'".includes(e.key)) k = e.key;
+  if (k) { e.preventDefault(); press(k); }
+});
+addEventListener('keyup', e => { if (held.delete(e.code)) sendDirs(); });
+
+/* ---------- 위쪽 버튼 ---------- */
+// 그 버튼에서 누르고 뗀 것만 인정 (다른 곳에서 시작한 터치는 무시)
+function onTap(b, f) {
+  let armed = false;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); armed = true; });
+  b.addEventListener('pointerup', () => { if (armed) f(); armed = false; });
+  b.addEventListener('pointercancel', () => { armed = false; });
+}
+const flagBtn = document.getElementById('flag');
+onTap(flagBtn, () => { flag = !flag; flagBtn.classList.toggle('on', flag); });
+const keys = document.getElementById('keys');
+for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'back', 'close']) {
+  const b = document.createElement('button');
+  b.textContent = k === 'back' ? '⌫' : k === 'close' ? '닫기' : k;
+  if (k === 'close') onTap(b, () => keys.classList.remove('show'));
+  else { b.dataset.key = k; }
+  keys.append(b);
+}
+onTap(document.getElementById('num'), () => keys.classList.toggle('show'));
+document.querySelectorAll('button[data-key]').forEach(bindButton);
+
+/* ---------- 메모 ---------- */
+const memoBox = document.getElementById('memo');
+const memoText = document.getElementById('memoText');
+memoText.value = localStorage.getItem(PREFIX + 'memo.txt') ?? '';
+memoText.addEventListener('input', () => localStorage.setItem(PREFIX + 'memo.txt', memoText.value));
+function memo(on) {
+  memoBox.classList.toggle('show', on);
+  keys.classList.remove('show');
+  held.clear();
+  endStick();
+  wasm.set_memo(on ? 1 : 0);
+  if (!on) memoText.blur();
+}
+onTap(document.getElementById('memoBtn'), () => memo(true));
+onTap(document.getElementById('memoClose'), () => memo(false));
+
+/* ---------- 돌리기 ---------- */
+const STEP = 1000 / 30;
+let last = 0, acc = 0, image = null;
+function frame(t) {
+  acc = Math.min(acc + (last ? t - last : STEP), STEP * 4);
+  last = t;
+  while (acc >= STEP) { wasm.tick(); acc -= STEP; }
+  const p = wasm.render();
+  const w = wasm.screen_w(), h = wasm.screen_h();
+  if (cv.width !== w || cv.height !== h || !image) {
+    cv.width = w;
+    cv.height = h;
+    image = ctx.createImageData(w, h);
+  }
+  image.data.set(new Uint8Array(wasm.memory.buffer, p, w * h * 4));
+  ctx.putImageData(image, 0, 0);
+  requestAnimationFrame(frame);
+}
+
+async function start() {
+  const bytes = await (await fetch('lupine.wasm')).arrayBuffer();
+  wasm = (await WebAssembly.instantiate(bytes, { env })).instance.exports;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k.startsWith(PREFIX) && k.endsWith('.json')) wasm.preload(...put(k.slice(PREFIX.length)), ...put(localStorage.getItem(k)));
+  }
+  wasm.init();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { wasm.save(); held.clear(); endStick(); } });
+  addEventListener('pagehide', () => wasm.save());
+  navigator.storage?.persist?.();
+  requestAnimationFrame(frame);
+}
+start();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>월급 루팡</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #fff; color: #000; font-family: system-ui, sans-serif; overscroll-behavior: none; }
+body { display: grid; touch-action: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  grid-template: "screen screen" auto "top top" auto "stick pad" 1fr / 1fr 1fr; }
+#screen { grid-area: screen; display: flex; justify-content: center; align-items: center; min-width: 0; min-height: 0; aspect-ratio: 320 / 220; overflow: hidden; }
+canvas { width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; border-bottom: 1px solid #000; touch-action: none; }
+#top { grid-area: top; display: flex; gap: 5px; padding: 8px; justify-content: center; flex-wrap: wrap; }
+#stick { grid-area: stick; align-self: center; justify-self: center; width: min(42vw, 170px); aspect-ratio: 1; border: 2px solid #000; border-radius: 50%; position: relative; touch-action: none; }
+#knob { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: #000; pointer-events: none; }
+#pad { grid-area: pad; align-self: center; justify-self: center; display: grid; grid-template-columns: repeat(2, min(19vw, 76px)); gap: 8px; }
+button { border: 2px solid #000; background: #fff; color: #000; border-radius: 12px; font: 600 15px system-ui, sans-serif; min-height: 34px; min-width: 40px; padding: 0 6px; touch-action: none; }
+button.on { background: #000; color: #fff; }
+#pad button { height: min(17vw, 62px); border-radius: 50%; font-size: 17px; }
+#pad button.wide { grid-column: 1 / 3; border-radius: 16px; height: min(13vw, 50px); }
+#keys { display: none; position: fixed; left: 0; right: 0; bottom: 0; padding: 8px; background: #fff; border-top: 2px solid #000; grid-template-columns: repeat(4, 1fr); gap: 6px; z-index: 2; }
+#keys.show { display: grid; }
+#keys button { height: 48px; font-size: 18px; }
+#memo { display: none; position: fixed; inset: 0; background: #fff; z-index: 3; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+#memo.show { display: flex; }
+#memo header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid #ddd; font-size: 15px; }
+#memo textarea { flex: 1; border: 0; outline: 0; resize: none; padding: 12px; font: 16px/1.6 system-ui, sans-serif; -webkit-user-select: text; user-select: text; touch-action: auto; }
+@media (orientation: landscape) {
+  body { grid-template: "stick screen pad" 1fr "top top top" auto / minmax(150px, 1fr) minmax(0, 3fr) minmax(150px, 1fr); }
+  #stick { width: min(20vw, 160px); margin: 0 8px; }
+  #pad { grid-template-columns: repeat(2, min(9vw, 72px)); }
+  #pad button { height: min(9vw, 56px, 14vh); }
+  #pad button.wide { height: min(7vw, 42px, 11vh); }
+  #top { padding: 4px; }
+  #screen { aspect-ratio: auto; }
+  canvas { height: 100%; border: 0; }
+}
+</style>
+</head>
+<body>
+<div id="screen"><canvas id="cv" width="320" height="220"></canvas></div>
+<div id="top">
+  <button data-key="esc">뒤로</button>
+  <button data-key="n">N</button>
+  <button data-key="r">R</button>
+  <button data-key="v">V</button>
+  <button data-key="b">B</button>
+  <button id="flag">깃발</button>
+  <button id="num">123</button>
+  <button id="memoBtn">메모</button>
+</div>
+<div id="stick"><div id="knob"></div></div>
+<div id="pad">
+  <button data-key="z">Z</button>
+  <button data-key="x">X</button>
+  <button data-key="c">C</button>
+  <button data-key="space">●</button>
+  <button class="wide" data-key="enter">확인</button>
+</div>
+<div id="keys"></div>
+<div id="memo"><header><b>메모</b><button id="memoClose">닫기</button></header><textarea id="memoText" spellcheck="false"></textarea></div>
+<script src="app.js"></script>
+</body>
+</html>
