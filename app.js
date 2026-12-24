@@ -34,14 +34,15 @@ function bindButton(b) {
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('on'));
 }
 
-// 조이스틱: 8방향
+// 조이스틱: 8방향. 왼쪽 영역에서 처음 댄 자리가 중심
+const zone = document.getElementById('zone');
 const stick = document.getElementById('stick');
 const knob = document.getElementById('knob');
-let stickId = null, stickBits = 0;
+let stickId = null, stickBits = 0, originX = 0, originY = 0;
 function moveStick(e) {
-  const r = stick.getBoundingClientRect();
-  let x = (e.clientX - r.left - r.width / 2) / (r.width / 2);
-  let y = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+  const half = stick.offsetWidth / 2;
+  const x = (e.clientX - originX) / half;
+  const y = (e.clientY - originY) / half;
   const d = Math.hypot(x, y);
   let bits = 0;
   if (d > 0.22) {
@@ -52,18 +53,31 @@ function moveStick(e) {
     if (uy > 0.38) bits |= 8;
   }
   const k = d > 0.62 ? 0.62 / d : 1;
-  knob.style.transform = `translate(${x * k * r.width / 2}px, ${y * k * r.height / 2}px)`;
+  knob.style.transform = `translate(${x * k * half}px, ${y * k * half}px)`;
   if (bits !== stickBits) { stickBits = bits; wasm.dirs(bits); }
 }
 function endStick() {
   stickId = null;
   stickBits = 0;
   knob.style.transform = '';
+  stick.style.left = stick.style.top = '';
+  stick.classList.remove('on');
   wasm.dirs(0);
 }
-stick.addEventListener('pointerdown', e => { e.preventDefault(); stickId = e.pointerId; stick.setPointerCapture(stickId); moveStick(e); });
-stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) moveStick(e); });
-for (const t of ['pointerup', 'pointercancel']) stick.addEventListener(t, e => { if (e.pointerId === stickId) endStick(); });
+zone.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (stickId !== null) return;
+  stickId = e.pointerId;
+  zone.setPointerCapture(stickId);
+  [originX, originY] = [e.clientX, e.clientY];
+  const r = zone.getBoundingClientRect();
+  stick.style.left = `${originX - r.left}px`;
+  stick.style.top = `${originY - r.top}px`;
+  stick.classList.add('on');
+  moveStick(e);
+});
+zone.addEventListener('pointermove', e => { if (e.pointerId === stickId) moveStick(e); });
+for (const t of ['pointerup', 'pointercancel']) zone.addEventListener(t, e => { if (e.pointerId === stickId) endStick(); });
 
 // 화면 터치 = 마우스. 그림은 비율을 지켜 가운데에 놓이므로 그만큼 빼고 계산
 let touchId = null;
