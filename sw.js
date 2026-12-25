@@ -1,5 +1,5 @@
 // 인터넷이 되면 새 것, 안 되면 받아 둔 것
-const CACHE = 'lupine-0.5.0';
+const CACHE = 'lupine-0.6.0';
 const FILES = ['./', 'index.html', 'app.js', 'lupine.wasm', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
