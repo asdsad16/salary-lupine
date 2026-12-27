@@ -16,7 +16,8 @@ body { display: grid; touch-action: none; padding: env(safe-area-inset-top) env(
   grid-template: "screen screen" auto "top top" auto "stick pad" 1fr / 1fr 1fr; }
 #screen { grid-area: screen; display: flex; justify-content: center; align-items: center; min-width: 0; min-height: 0; aspect-ratio: 320 / 220; overflow: hidden; }
 canvas { width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; border-bottom: 1px solid #000; touch-action: none; }
-#top { grid-area: top; display: flex; gap: 5px; padding: 8px; justify-content: center; flex-wrap: wrap; }
+#top { grid-area: top; display: flex; gap: 3px; padding: 8px 4px; justify-content: center; flex-wrap: wrap; }
+#top button { min-width: 34px; padding: 0 4px; font-size: 14px; }
 /* 조이스틱: 왼쪽 영역 아무 데나 대면 그 자리에 생김. 쉬는 동안은 가운데에 옅게 */
 #zone { grid-area: stick; position: relative; min-width: 0; min-height: 0; touch-action: none; }
 #stick { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(36vw, 140px); aspect-ratio: 1; border: 2px solid #000; border-radius: 50%; opacity: .3; pointer-events: none; }
@@ -57,6 +58,7 @@ button.on { background: #000; color: #fff; }
   <button id="flag">깃발</button>
   <button id="num">123</button>
   <button id="memoBtn">메모</button>
+  <button id="soundBtn">🔇</button>
 </div>
 <div id="zone"><div id="stick"><div id="knob"></div></div></div>
 <div id="pad">

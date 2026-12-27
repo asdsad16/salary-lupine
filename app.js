@@ -156,10 +156,57 @@ function memo(on) {
   held.clear();
   endStick();
   wasm.set_memo(on ? 1 : 0);
+  syncSound();
   if (!on) memoText.blur();
 }
 onTap(document.getElementById('memoBtn'), () => memo(true));
 onTap(document.getElementById('memoClose'), () => memo(false));
+
+/* ---------- 소리 ---------- */
+// 기본은 음소거. 브라우저는 손을 뗀 뒤(pointerup)나 키를 눌러야 소리를 열어 줌
+const soundBtn = document.getElementById('soundBtn');
+let soundOn = localStorage.getItem(PREFIX + 'sound') === '1';
+let audioCtx = null, audioAt = 0;
+function wantSound() { return soundOn && !document.hidden && !memoBox.classList.contains('show'); }
+function syncSound() {
+  soundBtn.textContent = soundOn ? '🔊' : '🔇';
+  soundBtn.classList.toggle('on', soundOn);
+  if (!audioCtx) return;
+  if (wantSound()) audioCtx.resume();
+  else audioCtx.suspend();
+}
+function unlock() {
+  if (!wantSound()) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!audioCtx && Ctx) audioCtx = new Ctx();
+  audioCtx?.resume();
+}
+addEventListener('pointerup', unlock, true);
+addEventListener('keydown', unlock, true);
+onTap(soundBtn, () => {
+  soundOn = !soundOn;
+  localStorage.setItem(PREFIX + 'sound', soundOn ? '1' : '0');
+  wasm.set_sound(soundOn ? 1 : 0);
+  unlock();
+  syncSound();
+});
+const RATE = 22050, CHUNK = 1102;
+function pumpSound() {
+  if (!wantSound() || audioCtx?.state !== 'running') return;
+  if (audioAt < audioCtx.currentTime) audioAt = audioCtx.currentTime + 0.02;
+  while (audioAt < audioCtx.currentTime + 0.12) {
+    const p = wasm.audio(CHUNK);
+    const pcm = new Int16Array(wasm.memory.buffer, p, CHUNK);
+    const buf = audioCtx.createBuffer(1, CHUNK, RATE);
+    const out = buf.getChannelData(0);
+    for (let i = 0; i < CHUNK; i++) out[i] = pcm[i] / 32768;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audioCtx.destination);
+    src.start(audioAt);
+    audioAt += CHUNK / RATE;
+  }
+}
 
 /* ---------- 돌리기 ---------- */
 const STEP = 1000 / 30;
@@ -177,6 +224,7 @@ function frame(t) {
   }
   image.data.set(new Uint8Array(wasm.memory.buffer, p, w * h * 4));
   ctx.putImageData(image, 0, 0);
+  pumpSound();
   requestAnimationFrame(frame);
 }
 
@@ -188,7 +236,9 @@ async function start() {
     if (k.startsWith(PREFIX) && k.endsWith('.json')) wasm.preload(...put(k.slice(PREFIX.length)), ...put(localStorage.getItem(k)));
   }
   wasm.init();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { wasm.save(); held.clear(); endStick(); } });
+  wasm.set_sound(soundOn ? 1 : 0);
+  syncSound();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { wasm.save(); held.clear(); endStick(); } syncSound(); });
   addEventListener('pagehide', () => wasm.save());
   navigator.storage?.persist?.();
   requestAnimationFrame(frame);
