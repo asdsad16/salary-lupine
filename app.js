@@ -28,10 +28,11 @@ function bindButton(b) {
   b.addEventListener('pointerdown', e => {
     e.preventDefault();
     b.classList.add('on');
+    if (b.dataset.key === 'z') wasm.fire(1);
     press(b.dataset.key);
     navigator.vibrate?.(8);
   });
-  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('on'));
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { b.classList.remove('on'); if (b.dataset.key === 'z') wasm.fire(0); });
 }
 
 // 조이스틱: 8방향. 왼쪽 영역에서 처음 댄 자리가 중심
@@ -115,6 +116,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Backquote') { e.preventDefault(); if (!e.repeat) memo(true); return; }
   if (e.code in DIRS) { e.preventDefault(); held.add(e.code); sendDirs(); if (e.code.startsWith('Arrow')) return; }
   if (e.repeat) return;
+  if (e.code === 'KeyZ') wasm.fire(1);
   const special = { Enter: 'enter', Space: 'space', Escape: 'esc', Backspace: 'back' }[e.code];
   let k = special ?? null;
   if (!k && /^Key[A-Z]$/.test(e.code)) k = e.code[3].toLowerCase();
@@ -122,7 +124,8 @@ addEventListener('keydown', e => {
   if (!k && ",.;/[]'".includes(e.key)) k = e.key;
   if (k) { e.preventDefault(); press(k); }
 });
-addEventListener('keyup', e => { if (held.delete(e.code)) sendDirs(); });
+addEventListener('blur', () => wasm.fire(0));
+addEventListener('keyup', e => { if (e.code === 'KeyZ') wasm.fire(0); if (held.delete(e.code)) sendDirs(); });
 
 /* ---------- 위쪽 버튼 ---------- */
 // 그 버튼에서 누르고 뗀 것만 인정 (다른 곳에서 시작한 터치는 무시)
@@ -156,6 +159,7 @@ function memo(on) {
   held.clear();
   endStick();
   wasm.set_memo(on ? 1 : 0);
+  wasm.fire(0);
   syncSound();
   if (!on) memoText.blur();
 }
