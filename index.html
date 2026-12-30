@@ -20,13 +20,14 @@ canvas { width: 100%; max-height: 100%; object-fit: contain; image-rendering: pi
 #top button { min-width: 34px; padding: 0 4px; font-size: 14px; }
 /* 조이스틱: 제자리 고정. 쉬는 동안은 옅게 */
 #zone { grid-area: stick; position: relative; min-width: 0; min-height: 0; touch-action: none; }
-#stick { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(33.6vw, 136px); aspect-ratio: 1; border: 2px solid #000; border-radius: 50%; opacity: .3; pointer-events: none; }
-#stick.on { opacity: 1; }
-#knob { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: #000; pointer-events: none; }
+#stick { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(33.6vw, 136px); aspect-ratio: 1; border: 1px solid #c4c4c4; border-radius: 50%; background: #f6f6f6; pointer-events: none; }
+#stick.on { border-color: #999; }
+#knob { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: #d4d4d4; pointer-events: none; }
+#stick.on #knob { background: #aaa; }
 /* 원형 방향키: 여덟 조각 (8방향) */
 #ring { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(33.6vw, 136px); height: min(33.6vw, 136px); touch-action: none; }
-#ring path { fill: #e8e8e8; stroke: #333; stroke-width: 2.2; stroke-linejoin: round; }
-#ring path.on { fill: #333; }
+#ring path { fill: #f6f6f6; stroke: #c4c4c4; stroke-width: 1; stroke-linejoin: round; }
+#ring path.on { fill: #c4c4c4; }
 #zone.ring #ring { display: block; }
 #zone.ring #stick { display: none; }
 #padMode { position: absolute; left: 8px; top: 2px; z-index: 1; min-height: 28px; font-size: 12px; border-width: 1px; border-radius: 8px; }
