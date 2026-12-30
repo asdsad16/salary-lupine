@@ -23,16 +23,12 @@ canvas { width: 100%; max-height: 100%; object-fit: contain; image-rendering: pi
 #stick { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(36vw, 140px); aspect-ratio: 1; border: 2px solid #000; border-radius: 50%; opacity: .3; pointer-events: none; }
 #stick.on { opacity: 1; }
 #knob { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: #000; pointer-events: none; }
-/* 방향키 방식: ▲ 아래에 ◀ ▼ ▶ */
-#arrows { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); grid-template-columns: repeat(3, min(15vw, 62px)); grid-auto-rows: min(15vw, 62px); gap: 2px; }
-#arrows div { display: flex; align-items: center; justify-content: center; border: 2px solid #000; border-radius: 12px; font-size: 20px; background: #fff; }
-#arrows div.on { background: #000; color: #fff; }
-#arrows [data-d="4"] { grid-area: 1 / 2; }
-#arrows [data-d="1"] { grid-area: 2 / 1; }
-#arrows [data-d="8"] { grid-area: 2 / 2; }
-#arrows [data-d="2"] { grid-area: 2 / 3; }
-/* 십자: ▲ / ◀ ▶ / ▼ */
-#arrows.cross [data-d="8"] { grid-area: 3 / 2; }
+/* 원형 방향키: 네 조각 */
+#ring { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(42vw, 170px); height: min(42vw, 170px); touch-action: none; }
+#ring path { fill: #e8e8e8; stroke: #333; stroke-width: 2.5; stroke-linejoin: round; }
+#ring path.on { fill: #333; }
+#zone.ring #ring { display: block; }
+#zone.ring #stick { display: none; }
 #padMode { position: absolute; left: 8px; top: 2px; z-index: 1; min-height: 28px; font-size: 12px; border-width: 1px; border-radius: 8px; }
 #zone.arrows #arrows { display: grid; }
 #zone.arrows #stick { display: none; }
@@ -59,7 +55,7 @@ button.on { background: #000; color: #fff; }
   body { grid-template: "stick screen pad" 1fr "stick top pad" auto / minmax(150px, 1fr) minmax(0, 3fr) minmax(150px, 1fr); }
   /* 엄지가 닿게 조이스틱과 버튼은 아래쪽에 */
   #stick { width: min(12vw, 91px); top: 75%; }
-  #arrows { top: auto; bottom: 4vh; transform: translateX(-50%); grid-template-columns: repeat(3, min(6vw, 50px, 15vh)); grid-auto-rows: min(6vw, 50px, 15vh); }
+  #ring { top: auto; bottom: 3vh; transform: translateX(-50%); width: min(17vw, 144px, 42vh); height: min(17vw, 144px, 42vh); }
   #pad { grid-template-columns: repeat(2, min(9vw, 72px)); align-self: end; margin-bottom: 4vh; }
   #pad button { height: min(9vw, 56px, 14vh); }
   #pad button.wide { height: min(7vw, 42px, 11vh); }
@@ -83,7 +79,7 @@ button.on { background: #000; color: #fff; }
   <button id="soundBtn">🔇</button>
 </div>
 <div id="zone"><button id="padMode">조이스틱 ⇄</button><div id="stick"><div id="knob"></div></div>
-  <div id="arrows"><div data-d="4">▲</div><div data-d="1">◀</div><div data-d="8">▼</div><div data-d="2">▶</div></div>
+  <svg id="ring" viewBox="-50 -50 100 100"><path data-d="4" transform="rotate(0)" d="M-31.7-36A48 48 0 0 1 31.7-36L10.4-14.7A18 18 0 0 0-10.4-14.7Z"/><path data-d="2" transform="rotate(90)" d="M-31.7-36A48 48 0 0 1 31.7-36L10.4-14.7A18 18 0 0 0-10.4-14.7Z"/><path data-d="8" transform="rotate(180)" d="M-31.7-36A48 48 0 0 1 31.7-36L10.4-14.7A18 18 0 0 0-10.4-14.7Z"/><path data-d="1" transform="rotate(270)" d="M-31.7-36A48 48 0 0 1 31.7-36L10.4-14.7A18 18 0 0 0-10.4-14.7Z"/></svg>
 </div>
 <div id="pad">
   <button data-key="z">Z</button>

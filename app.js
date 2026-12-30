@@ -64,40 +64,65 @@ function endStick() {
   stickBits = 0;
   knob.style.transform = '';
   stick.classList.remove('on');
-  fingers.clear();
-  paintArrows();
+  releaseRing();
   wasm.dirs(0);
 }
 
-// 방향키 방식: 손가락마다 지금 올라가 있는 키를 따라감 (미끄러뜨려 바꾸기, 두 개 눌러 대각선)
-const arrows = document.getElementById('arrows');
+// 원형 방향키: 손가락마다 중심에서 본 방향을 따라감 (미끄러뜨려 바꾸기, 두 개 눌러 대각선)
+// 누르고 있으면 1초 뒤부터 0.25초마다 다시 누른 것으로 (사용자 12/30)
+const ring = document.getElementById('ring');
 const fingers = new Map();
-function paintArrows() {
+let ringBits = 0, repeatTimer = 0;
+function paintRing() {
+  for (const k of ring.children) k.classList.toggle('on', !!(ringBits & k.dataset.d));
+}
+function releaseRing() {
+  fingers.clear();
+  clearTimeout(repeatTimer);
+  ringBits = 0;
+  paintRing();
+}
+function repeat() {
+  wasm.dirs(0);
+  wasm.dirs(ringBits);
+  repeatTimer = setTimeout(repeat, 250);
+}
+function applyRing() {
   const bits = [...fingers.values()].reduce((a, b) => a | b, 0);
-  for (const k of arrows.children) k.classList.toggle('on', !!(bits & k.dataset.d));
-  return bits;
+  if (bits === ringBits) return;
+  ringBits = bits;
+  paintRing();
+  wasm.dirs(bits);
+  clearTimeout(repeatTimer);
+  if (bits) repeatTimer = setTimeout(repeat, 1000);
+}
+// 가운데 구멍은 아무것도 아님. 조각 사이 틈에서는 끊기지 않게 각도로 가름
+function ringDir(e) {
+  const r = ring.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+  if (Math.hypot(x, y) < 0.15) return 0;
+  return Math.abs(x) > Math.abs(y) ? (x < 0 ? 1 : 2) : (y < 0 ? 4 : 8);
 }
 function moveFinger(e) {
-  const key = document.elementFromPoint(e.clientX, e.clientY)?.closest('#arrows div');
-  const d = key ? Number(key.dataset.d) : 0;
+  const d = ringDir(e);
   if (fingers.get(e.pointerId) === d) return;
   fingers.set(e.pointerId, d);
-  wasm.dirs(paintArrows());
   if (d) navigator.vibrate?.(8);
+  applyRing();
 }
-arrows.addEventListener('pointerdown', e => {
+ring.addEventListener('pointerdown', e => {
   e.preventDefault();
   e.stopPropagation();
-  arrows.setPointerCapture(e.pointerId);
+  ring.setPointerCapture(e.pointerId);
   moveFinger(e);
 });
-arrows.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) moveFinger(e); });
-for (const t of ['pointerup', 'pointercancel']) arrows.addEventListener(t, e => {
-  if (fingers.delete(e.pointerId)) wasm.dirs(paintArrows());
+ring.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) moveFinger(e); });
+for (const t of ['pointerup', 'pointercancel']) ring.addEventListener(t, e => {
+  if (fingers.delete(e.pointerId)) applyRing();
 });
 zone.addEventListener('pointerdown', e => {
   e.preventDefault();
-  if (stickId !== null || e.target.id === 'padMode' || zone.classList.contains('arrows')) return;
+  if (stickId !== null || e.target.id === 'padMode' || zone.classList.contains('ring')) return;
   stickId = e.pointerId;
   zone.setPointerCapture(stickId);
   const r = stick.getBoundingClientRect();
@@ -166,21 +191,17 @@ function onTap(b, f) {
 }
 const flagBtn = document.getElementById('flag');
 onTap(flagBtn, () => { flag = !flag; flagBtn.classList.toggle('on', flag); });
-// 방향 조작: 조이스틱 → 방향키(▲ 아래 3칸) → 십자 → 조이스틱 (기기에 기억)
+// 방향 조작: 원형 방향키 ↔ 조이스틱 (기기에 기억)
 const modeBtn = document.getElementById('padMode');
-const MODES = { stick: '조이스틱', tee: '방향키', cross: '십자' };
-let mode = localStorage.getItem(PREFIX + 'pad');
-if (!(mode in MODES)) mode = 'stick';
+let useStick = localStorage.getItem(PREFIX + 'pad') === 'stick';
 function showMode() {
-  zone.classList.toggle('arrows', mode !== 'stick');
-  arrows.classList.toggle('cross', mode === 'cross');
-  modeBtn.textContent = `${MODES[mode]} ⇄`;
+  zone.classList.toggle('ring', !useStick);
+  modeBtn.textContent = `${useStick ? '조이스틱' : '원형키'} ⇄`;
 }
 showMode();
 onTap(modeBtn, () => {
-  const names = Object.keys(MODES);
-  mode = names[(names.indexOf(mode) + 1) % names.length];
-  localStorage.setItem(PREFIX + 'pad', mode);
+  useStick = !useStick;
+  localStorage.setItem(PREFIX + 'pad', useStick ? 'stick' : 'ring');
   endStick();
   showMode();
 });
