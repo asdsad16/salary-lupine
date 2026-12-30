@@ -1,5 +1,7 @@
 'use strict';
 const PREFIX = 'lupine:';
+// 게임 저장·계정. 1.0부터 새 이름으로 처음부터 시작 (0.x 저장은 읽지 않음). 메모·소리 설정은 PREFIX 그대로
+const SAVE = 'lupine1:';
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let wasm;
@@ -13,7 +15,7 @@ function put(s) {
 }
 const env = {
   now_ms: () => Date.now(),
-  store: (np, nl, dp, dl) => { try { localStorage.setItem(PREFIX + text(np, nl), text(dp, dl)); } catch (e) { console.warn(e); } },
+  store: (np, nl, dp, dl) => { try { localStorage.setItem(SAVE + text(np, nl), text(dp, dl)); } catch (e) { console.warn(e); } },
 };
 
 /* ---------- 입력 ---------- */
@@ -104,13 +106,14 @@ for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => {
   wasm.pointer(...toGame(e), 2);
 });
 cv.addEventListener('wheel', e => wasm.wheel(Math.sign(e.deltaY)), { passive: true });
-document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (!['TEXTAREA', 'INPUT'].includes(e.target.tagName)) e.preventDefault(); });
 
 // 진짜 키보드 (PC 브라우저)
 const held = new Set();
 const DIRS = { ArrowLeft: 1, ArrowRight: 2, ArrowUp: 4, ArrowDown: 8, KeyA: 1, KeyD: 2, KeyW: 4, KeyS: 8 };
 const sendDirs = () => wasm.dirs([...held].reduce((b, k) => b | DIRS[k], 0));
 addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
   if (e.target.tagName === 'TEXTAREA') { if (e.code === 'Backquote' && !e.shiftKey) { e.preventDefault(); memo(false); } return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Backquote') { e.preventDefault(); if (!e.repeat) memo(true); return; }
@@ -212,6 +215,49 @@ function pumpSound() {
   }
 }
 
+/* ---------- 계정·서버 저장 ---------- */
+const accountBox = document.getElementById('account');
+const msg = document.getElementById('msg');
+const fields = ['uid', 'upw', 'inv'].map(id => document.getElementById(id));
+const readText = n => text(wasm.text_ptr(), n);
+function account(action) {
+  wasm.account(action, ...put(fields.map(f => f.value.replaceAll('\n', '')).join('\n')));
+}
+onTap(document.getElementById('login'), () => account(1));
+onTap(document.getElementById('signup'), () => account(2));
+onTap(document.getElementById('accountClose'), () => account(0));
+fields.forEach(f => f.addEventListener('keydown', e => { if (e.key === 'Enter') account(1); }));
+// 로그인한 뒤의 '지금 저장·로그아웃'은 게임 화면에 그리므로 입력창은 로그인 전에만
+function syncAccount() {
+  const s = JSON.parse(readText(wasm.account_state()));
+  const show = s.form && !s.id;
+  if (show !== accountBox.classList.contains('show')) {
+    accountBox.classList.toggle('show', show);
+    held.clear();
+    endStick();
+    if (!show) { fields[1].value = ''; document.activeElement?.blur(); }
+  }
+  if (show && msg.textContent !== s.message) msg.textContent = s.message;
+}
+async function pumpNet(keepalive = false) {
+  const n = wasm.net_take();
+  if (!n) return;
+  const r = JSON.parse(readText(n));
+  let status = 0, body = '';
+  try {
+    const headers = { 'content-type': 'application/json' };
+    if (r.token) headers.authorization = `Bearer ${r.token}`;
+    const res = await fetch(r.url, { method: r.method, headers, body: r.method === 'GET' ? undefined : r.body, cache: 'no-store', signal: AbortSignal.timeout(15000), keepalive: keepalive && r.body.length < 60000 });
+    status = res.status;
+    body = await res.text();
+  } catch (e) { console.warn(e); }
+  wasm.net_done(status, ...put(body));
+}
+function leave() {
+  wasm.leave();
+  pumpNet(true);
+}
+
 /* ---------- 돌리기 ---------- */
 const STEP = 1000 / 30;
 let last = 0, acc = 0, image = null;
@@ -229,6 +275,8 @@ function frame(t) {
   image.data.set(new Uint8Array(wasm.memory.buffer, p, w * h * 4));
   ctx.putImageData(image, 0, 0);
   pumpSound();
+  syncAccount();
+  pumpNet();
   requestAnimationFrame(frame);
 }
 
@@ -237,13 +285,13 @@ async function start() {
   wasm = (await WebAssembly.instantiate(bytes, { env })).instance.exports;
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k.startsWith(PREFIX) && k.endsWith('.json')) wasm.preload(...put(k.slice(PREFIX.length)), ...put(localStorage.getItem(k)));
+    if (k.startsWith(SAVE) && k.endsWith('.json')) wasm.preload(...put(k.slice(SAVE.length)), ...put(localStorage.getItem(k)));
   }
   wasm.init();
   wasm.set_sound(soundOn ? 1 : 0);
   syncSound();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { wasm.save(); held.clear(); endStick(); } syncSound(); });
-  addEventListener('pagehide', () => wasm.save());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); held.clear(); endStick(); } else wasm.resume(); syncSound(); });
+  addEventListener('pagehide', leave);
   navigator.storage?.persist?.();
   requestAnimationFrame(frame);
 }
