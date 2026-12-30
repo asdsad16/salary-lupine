@@ -74,7 +74,7 @@ const ring = document.getElementById('ring');
 const fingers = new Map();
 let ringBits = 0, repeatTimer = 0;
 function paintRing() {
-  for (const k of ring.children) k.classList.toggle('on', !!(ringBits & k.dataset.d));
+  for (const k of ring.children) k.classList.toggle('on', ringBits === Number(k.dataset.d));
 }
 function releaseRing() {
   fingers.clear();
