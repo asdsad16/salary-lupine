@@ -100,10 +100,13 @@ function applyRing() {
 function ringDir(e) {
   const r = ring.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-  if (Math.hypot(x, y) < 0.15) return 0;
-  // 8방향: 조각 가운데는 한 방향, 조각 사이(대각선)는 두 방향
-  const ux = x / Math.hypot(x, y), uy = y / Math.hypot(x, y);
-  return (ux < -0.38 ? 1 : 0) | (ux > 0.38 ? 2 : 0) | (uy < -0.38 ? 4 : 0) | (uy > 0.38 ? 8 : 0);
+  if (Math.hypot(x, y) < 0.17) return 0;
+  // 8방향. 상하좌우 조각이 넓으므로 축에서 27도까지는 한 방향, 그 사이(36도)는 대각선
+  const deg = Math.atan2(y, x) * 180 / Math.PI;
+  const axis = Math.round(deg / 90) * 90;
+  const [h, v] = [x < 0 ? 1 : 2, y < 0 ? 4 : 8];
+  if (Math.abs(deg - axis) > 27) return h | v;
+  return axis % 180 === 0 ? h : v;
 }
 function moveFinger(e) {
   const d = ringDir(e);
@@ -198,7 +201,7 @@ const modeBtn = document.getElementById('padMode');
 let useStick = localStorage.getItem(PREFIX + 'pad') === 'stick';
 function showMode() {
   zone.classList.toggle('ring', !useStick);
-  modeBtn.textContent = `${useStick ? '조이스틱' : '원형키'} ⇄`;
+  modeBtn.textContent = `${useStick ? '조이스틱' : '방향키'} ⇄`;
 }
 showMode();
 onTap(modeBtn, () => {

@@ -24,7 +24,7 @@ canvas { width: 100%; max-height: 100%; object-fit: contain; image-rendering: pi
 #stick.on { border-color: #999; }
 #knob { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: #d4d4d4; pointer-events: none; }
 #stick.on #knob { background: #aaa; }
-/* 원형 방향키: 여덟 조각 (8방향) */
+/* 방향키: 둥근 사각형 여덟 조각 (8방향). 상하좌우 조각이 더 넓음 */
 #ring { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(33.6vw, 136px); height: min(33.6vw, 136px); touch-action: none; }
 #ring path { fill: #f6f6f6; stroke: #c4c4c4; stroke-width: 1; stroke-linejoin: round; }
 #ring path.on { fill: #c4c4c4; }
@@ -80,7 +80,7 @@ button.on { background: #000; color: #fff; }
   <button id="soundBtn">🔇</button>
 </div>
 <div id="zone"><button id="padMode">조이스틱 ⇄</button><div id="stick"><div id="knob"></div></div>
-  <svg id="ring" viewBox="-50 -50 100 100"><path data-d="4" transform="rotate(0)" d="M-16.7-45A48 48 0 0 1 16.7-45L5.2-17.2A18 18 0 0 0-5.2-17.2Z"/><path data-d="6" transform="rotate(45)" d="M-16.7-45A48 48 0 0 1 16.7-45L5.2-17.2A18 18 0 0 0-5.2-17.2Z"/><path data-d="2" transform="rotate(90)" d="M-16.7-45A48 48 0 0 1 16.7-45L5.2-17.2A18 18 0 0 0-5.2-17.2Z"/><path data-d="10" transform="rotate(135)" d="M-16.7-45A48 48 0 0 1 16.7-45L5.2-17.2A18 18 0 0 0-5.2-17.2Z"/><path data-d="8" transform="rotate(180)" d="M-16.7-45A48 48 0 0 1 16.7-45L5.2-17.2A18 18 0 0 0-5.2-17.2Z"/><path data-d="9" transform="rotate(225)" d="M-16.7-45A48 48 0 0 1 16.7-45L5.2-17.2A18 18 0 0 0-5.2-17.2Z"/><path data-d="1" transform="rotate(270)" d="M-16.7-45A48 48 0 0 1 16.7-45L5.2-17.2A18 18 0 0 0-5.2-17.2Z"/><path data-d="5" transform="rotate(315)" d="M-16.7-45A48 48 0 0 1 16.7-45L5.2-17.2A18 18 0 0 0-5.2-17.2Z"/></svg>
+  <svg id="ring" viewBox="-50 -50 100 100"><path data-d="4" transform="rotate(0)" d="M-21.5-48H21.5L10.5-20H-10.5Z"/><path data-d="2" transform="rotate(90)" d="M-21.5-48H21.5L10.5-20H-10.5Z"/><path data-d="8" transform="rotate(180)" d="M-21.5-48H21.5L10.5-20H-10.5Z"/><path data-d="1" transform="rotate(270)" d="M-21.5-48H21.5L10.5-20H-10.5Z"/><path data-d="6" transform="rotate(0)" d="M24-48H26A22 22 0 0 1 48-26V-24L20-11.5V-12A8 8 0 0 0 12-20H12.5Z"/><path data-d="10" transform="rotate(90)" d="M24-48H26A22 22 0 0 1 48-26V-24L20-11.5V-12A8 8 0 0 0 12-20H12.5Z"/><path data-d="9" transform="rotate(180)" d="M24-48H26A22 22 0 0 1 48-26V-24L20-11.5V-12A8 8 0 0 0 12-20H12.5Z"/><path data-d="5" transform="rotate(270)" d="M24-48H26A22 22 0 0 1 48-26V-24L20-11.5V-12A8 8 0 0 0 12-20H12.5Z"/></svg>
 </div>
 <div id="pad">
   <button data-key="z">Z</button>
