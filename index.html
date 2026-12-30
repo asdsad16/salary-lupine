@@ -18,11 +18,24 @@ body { display: grid; touch-action: none; padding: env(safe-area-inset-top) env(
 canvas { width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; border-bottom: 1px solid #000; touch-action: none; }
 #top { grid-area: top; display: flex; gap: 3px; padding: 8px 4px; justify-content: center; flex-wrap: wrap; }
 #top button { min-width: 34px; padding: 0 4px; font-size: 14px; }
-/* 조이스틱: 왼쪽 영역 아무 데나 대면 그 자리에 생김. 쉬는 동안은 가운데에 옅게 */
+/* 조이스틱: 제자리 고정. 쉬는 동안은 옅게 */
 #zone { grid-area: stick; position: relative; min-width: 0; min-height: 0; touch-action: none; }
 #stick { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(36vw, 140px); aspect-ratio: 1; border: 2px solid #000; border-radius: 50%; opacity: .3; pointer-events: none; }
 #stick.on { opacity: 1; }
 #knob { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: #000; pointer-events: none; }
+/* 방향키 방식: ▲ 아래에 ◀ ▼ ▶ */
+#arrows { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); grid-template-columns: repeat(3, min(15vw, 62px)); grid-auto-rows: min(15vw, 62px); gap: 2px; }
+#arrows div { display: flex; align-items: center; justify-content: center; border: 2px solid #000; border-radius: 12px; font-size: 20px; background: #fff; }
+#arrows div.on { background: #000; color: #fff; }
+#arrows [data-d="4"] { grid-area: 1 / 2; }
+#arrows [data-d="1"] { grid-area: 2 / 1; }
+#arrows [data-d="8"] { grid-area: 2 / 2; }
+#arrows [data-d="2"] { grid-area: 2 / 3; }
+/* 십자: ▲ / ◀ ▶ / ▼ */
+#arrows.cross [data-d="8"] { grid-area: 3 / 2; }
+#padMode { position: absolute; left: 8px; top: 2px; z-index: 1; min-height: 28px; font-size: 12px; border-width: 1px; border-radius: 8px; }
+#zone.arrows #arrows { display: grid; }
+#zone.arrows #stick { display: none; }
 #pad { grid-area: pad; align-self: center; justify-self: center; display: grid; grid-template-columns: repeat(2, min(19vw, 76px)); gap: 8px; }
 button { border: 2px solid #000; background: #fff; color: #000; border-radius: 12px; font: 600 15px system-ui, sans-serif; min-height: 34px; min-width: 40px; padding: 0 6px; touch-action: none; }
 button.on { background: #000; color: #fff; }
@@ -46,6 +59,7 @@ button.on { background: #000; color: #fff; }
   body { grid-template: "stick screen pad" 1fr "stick top pad" auto / minmax(150px, 1fr) minmax(0, 3fr) minmax(150px, 1fr); }
   /* 엄지가 닿게 조이스틱과 버튼은 아래쪽에 */
   #stick { width: min(12vw, 91px); top: 75%; }
+  #arrows { top: auto; bottom: 4vh; transform: translateX(-50%); grid-template-columns: repeat(3, min(6vw, 50px, 15vh)); grid-auto-rows: min(6vw, 50px, 15vh); }
   #pad { grid-template-columns: repeat(2, min(9vw, 72px)); align-self: end; margin-bottom: 4vh; }
   #pad button { height: min(9vw, 56px, 14vh); }
   #pad button.wide { height: min(7vw, 42px, 11vh); }
@@ -68,7 +82,9 @@ button.on { background: #000; color: #fff; }
   <button id="memoBtn">메모</button>
   <button id="soundBtn">🔇</button>
 </div>
-<div id="zone"><div id="stick"><div id="knob"></div></div></div>
+<div id="zone"><button id="padMode">조이스틱 ⇄</button><div id="stick"><div id="knob"></div></div>
+  <div id="arrows"><div data-d="4">▲</div><div data-d="1">◀</div><div data-d="8">▼</div><div data-d="2">▶</div></div>
+</div>
 <div id="pad">
   <button data-key="z">Z</button>
   <button data-key="x">X</button>

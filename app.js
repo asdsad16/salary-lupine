@@ -37,7 +37,7 @@ function bindButton(b) {
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { b.classList.remove('on'); if (b.dataset.key === 'z') wasm.fire(0); });
 }
 
-// 조이스틱: 8방향. 왼쪽 영역에서 처음 댄 자리가 중심
+// 조이스틱: 8방향. 제자리에 고정 (사용자 12/30). 왼쪽 영역 어디를 대도 조이스틱 중심에서 본 방향
 const zone = document.getElementById('zone');
 const stick = document.getElementById('stick');
 const knob = document.getElementById('knob');
@@ -63,19 +63,45 @@ function endStick() {
   stickId = null;
   stickBits = 0;
   knob.style.transform = '';
-  stick.style.left = stick.style.top = '';
   stick.classList.remove('on');
+  fingers.clear();
+  paintArrows();
   wasm.dirs(0);
 }
+
+// 방향키 방식: 손가락마다 지금 올라가 있는 키를 따라감 (미끄러뜨려 바꾸기, 두 개 눌러 대각선)
+const arrows = document.getElementById('arrows');
+const fingers = new Map();
+function paintArrows() {
+  const bits = [...fingers.values()].reduce((a, b) => a | b, 0);
+  for (const k of arrows.children) k.classList.toggle('on', !!(bits & k.dataset.d));
+  return bits;
+}
+function moveFinger(e) {
+  const key = document.elementFromPoint(e.clientX, e.clientY)?.closest('#arrows div');
+  const d = key ? Number(key.dataset.d) : 0;
+  if (fingers.get(e.pointerId) === d) return;
+  fingers.set(e.pointerId, d);
+  wasm.dirs(paintArrows());
+  if (d) navigator.vibrate?.(8);
+}
+arrows.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  arrows.setPointerCapture(e.pointerId);
+  moveFinger(e);
+});
+arrows.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) moveFinger(e); });
+for (const t of ['pointerup', 'pointercancel']) arrows.addEventListener(t, e => {
+  if (fingers.delete(e.pointerId)) wasm.dirs(paintArrows());
+});
 zone.addEventListener('pointerdown', e => {
   e.preventDefault();
-  if (stickId !== null) return;
+  if (stickId !== null || e.target.id === 'padMode' || zone.classList.contains('arrows')) return;
   stickId = e.pointerId;
   zone.setPointerCapture(stickId);
-  [originX, originY] = [e.clientX, e.clientY];
-  const r = zone.getBoundingClientRect();
-  stick.style.left = `${originX - r.left}px`;
-  stick.style.top = `${originY - r.top}px`;
+  const r = stick.getBoundingClientRect();
+  [originX, originY] = [r.left + r.width / 2, r.top + r.height / 2];
   stick.classList.add('on');
   moveStick(e);
 });
@@ -140,6 +166,24 @@ function onTap(b, f) {
 }
 const flagBtn = document.getElementById('flag');
 onTap(flagBtn, () => { flag = !flag; flagBtn.classList.toggle('on', flag); });
+// 방향 조작: 조이스틱 → 방향키(▲ 아래 3칸) → 십자 → 조이스틱 (기기에 기억)
+const modeBtn = document.getElementById('padMode');
+const MODES = { stick: '조이스틱', tee: '방향키', cross: '십자' };
+let mode = localStorage.getItem(PREFIX + 'pad');
+if (!(mode in MODES)) mode = 'stick';
+function showMode() {
+  zone.classList.toggle('arrows', mode !== 'stick');
+  arrows.classList.toggle('cross', mode === 'cross');
+  modeBtn.textContent = `${MODES[mode]} ⇄`;
+}
+showMode();
+onTap(modeBtn, () => {
+  const names = Object.keys(MODES);
+  mode = names[(names.indexOf(mode) + 1) % names.length];
+  localStorage.setItem(PREFIX + 'pad', mode);
+  endStick();
+  showMode();
+});
 const keys = document.getElementById('keys');
 for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'back', 'close']) {
   const b = document.createElement('button');
