@@ -101,7 +101,9 @@ function ringDir(e) {
   const r = ring.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
   if (Math.hypot(x, y) < 0.15) return 0;
-  return Math.abs(x) > Math.abs(y) ? (x < 0 ? 1 : 2) : (y < 0 ? 4 : 8);
+  // 8방향: 조각 가운데는 한 방향, 조각 사이(대각선)는 두 방향
+  const ux = x / Math.hypot(x, y), uy = y / Math.hypot(x, y);
+  return (ux < -0.38 ? 1 : 0) | (ux > 0.38 ? 2 : 0) | (uy < -0.38 ? 4 : 0) | (uy > 0.38 ? 8 : 0);
 }
 function moveFinger(e) {
   const d = ringDir(e);
