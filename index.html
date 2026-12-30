@@ -24,7 +24,7 @@ canvas { width: 100%; max-height: 100%; object-fit: contain; image-rendering: pi
 #stick.on { opacity: 1; }
 #knob { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: #000; pointer-events: none; }
 /* 원형 방향키: 네 조각 */
-#ring { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(29vw, 119px); height: min(29vw, 119px); touch-action: none; }
+#ring { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(33.6vw, 136px); height: min(33.6vw, 136px); touch-action: none; }
 #ring path { fill: #e8e8e8; stroke: #333; stroke-width: 2.5; stroke-linejoin: round; }
 #ring path.on { fill: #333; }
 #zone.ring #ring { display: block; }
@@ -55,7 +55,7 @@ button.on { background: #000; color: #fff; }
   body { grid-template: "stick screen pad" 1fr "stick top pad" auto / minmax(150px, 1fr) minmax(0, 3fr) minmax(150px, 1fr); }
   /* 엄지가 닿게 조이스틱과 버튼은 아래쪽에 */
   #stick { width: min(12vw, 91px); top: 75%; }
-  #ring { top: auto; bottom: 3vh; transform: translateX(-50%); width: min(12vw, 101px, 29vh); height: min(12vw, 101px, 29vh); }
+  #ring { top: auto; bottom: 3vh; transform: translateX(-50%); width: min(13.6vw, 115px, 33.6vh); height: min(13.6vw, 115px, 33.6vh); }
   #pad { grid-template-columns: repeat(2, min(9vw, 72px)); align-self: end; margin-bottom: 4vh; }
   #pad button { height: min(9vw, 56px, 14vh); }
   #pad button.wide { height: min(7vw, 42px, 11vh); }
